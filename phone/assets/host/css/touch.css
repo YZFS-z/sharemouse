@@ -1,0 +1,64 @@
+/* ShareMouse 网页端：触控板 / 键盘视图
+   手柄视图被包进 #viewPad 后，这两层都要显式 flex:1，
+   否则 .pad-stage 的 flex:1 会失去参照、底部留一大片空白。 */
+#viewPad, #viewTouch {
+  flex: 1; min-height: 0; display: flex; flex-direction: column;
+}
+#viewPad[hidden], #viewTouch[hidden] { display: none; }
+
+.touch { gap: 10px; padding: 10px 14px 12px; }
+.touch-area {
+  flex: 1; min-height: 120px; position: relative; touch-action: none;
+  border: 1px solid rgba(90, 110, 160, .28); border-radius: 16px;
+  background:
+    linear-gradient(rgba(91, 140, 255, .04), rgba(124, 92, 255, .04)),
+    repeating-linear-gradient(0deg, transparent 0 31px, rgba(90, 110, 160, .07) 31px 32px),
+    repeating-linear-gradient(90deg, transparent 0 31px, rgba(90, 110, 160, .07) 31px 32px),
+    rgba(14, 21, 40, .75);
+  display: grid; place-items: center; overflow: hidden;
+}
+.touch-area.is-active { border-color: rgba(91, 140, 255, .65); }
+.touch-area__hint {
+  text-align: center; font-size: 12.5px; line-height: 1.9; color: var(--muted);
+  pointer-events: none; padding: 0 20px;
+}
+
+.touch-mouse { display: flex; gap: 8px; flex: none; }
+.mouse-btn {
+  flex: 1; height: 42px; border-radius: 11px; font-size: 13px; font-weight: 700;
+  border: 1px solid rgba(90, 110, 160, .3); color: var(--text);
+  background: rgba(20, 29, 52, .9); touch-action: none;
+}
+.mouse-btn.is-down { background: rgba(91, 140, 255, .35); border-color: var(--accent); }
+
+.touch-keys {
+  display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; flex: none;
+}
+.key {
+  height: 36px; border-radius: 9px; font-size: 12px; font-weight: 700;
+  border: 1px solid rgba(90, 110, 160, .26); color: var(--muted);
+  background: rgba(18, 26, 48, .85); touch-action: none;
+}
+.key.is-down, .key.is-sticky {
+  background: rgba(91, 140, 255, .3); border-color: var(--accent); color: #fff;
+}
+
+.touch-text { display: flex; gap: 8px; flex: none; }
+.touch-text input {
+  flex: 1; min-width: 0; height: 40px; padding: 0 12px; border-radius: 10px;
+  border: 1px solid rgba(90, 110, 160, .3); outline: none;
+  background: rgba(18, 26, 48, .9); color: var(--text); font-size: 13px;
+  user-select: text; -webkit-user-select: text;
+}
+.touch-text input:focus { border-color: var(--accent); }
+.touch-text .btn { height: 40px; }
+
+/* 手柄视图下顶栏的切换按钮给点强调 */
+#btnMode { font-size: 15px; }
+
+@media (max-height: 430px) {
+  .touch { gap: 6px; padding: 6px 12px 8px; }
+  .mouse-btn { height: 34px; }
+  .key { height: 30px; }
+  .touch-text input, .touch-text .btn { height: 34px; }
+}

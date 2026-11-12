@@ -1,0 +1,18 @@
+* text=auto
+
+# 设备端 shell 脚本必须是 LF，否则 Android 的 sh 会把 \r 当命令的一部分
+*.sh   text eol=lf
+*.bat  text eol=crlf
+*.py   text eol=lf
+*.java text eol=lf
+*.js   text eol=lf
+*.css  text eol=lf
+*.html text eol=lf
+*.md   text eol=lf
+
+*.png binary
+*.jpg binary
+*.ico binary
+*.jar binary
+sm_uhid32 binary
+sm_uhid64 binary

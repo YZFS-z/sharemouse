@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="host_a11y_label">ShareMouse Pad 被控注入</string>
+    <string name="host_a11y_desc">开启后，ShareMouse Pad 可以把网页手柄的输入注入到任意应用（包括游戏），实现免 root 的手机控制手机。不开启时已 root 的设备仍可通过 su 注入。</string>
+</resources>

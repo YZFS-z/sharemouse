@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>ShareMouse · 被控模式</title>
+<style>
+  :root {
+    --bg:#080b14; --bg-2:#0d1324; --panel:#121a30; --panel-2:#18223d; --line:#243155;
+    --text:#eaf0ff; --muted:#8b9ac0; --dim:#5d6c92;
+    --accent:#5b8cff; --accent-2:#7c5cff;
+    --ok:#3ddc97; --warn:#ffd166; --bad:#ff5470;
+    --radius:12px; --radius-lg:18px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin:0; color:var(--text);
+         font:14px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;
+         padding:14px 14px 34px;
+         background:
+           radial-gradient(420px 240px at 18% 108%, rgba(91,140,255,.12), transparent 70%),
+           radial-gradient(420px 240px at 84% -8%, rgba(124,92,255,.12), transparent 70%),
+           var(--bg); }
+  h1 { font-size:19px; margin:2px 0 2px; }
+  .sub { color:var(--muted); font-size:12px; margin-bottom:14px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:var(--radius-lg);
+          padding:14px; margin-bottom:12px; }
+  .card h2 { font-size:14px; margin:0 0 10px; color:var(--accent); font-weight:600; }
+  .qr-wrap { display:flex; justify-content:center; background:#fff;
+             border-radius:12px; padding:10px; margin:0 auto 12px; width:fit-content; }
+  #qrImg { display:block; width:196px; height:196px; image-rendering:pixelated; }
+  .url { word-break:break-all; font-size:12px; color:var(--ok); text-align:center;
+         background:var(--bg-2); border-radius:8px; padding:8px; }
+  .code { text-align:center; font-size:26px; letter-spacing:5px; font-weight:700;
+          color:var(--accent); margin:8px 0 2px; }
+  .hint { color:var(--dim); font-size:12px; text-align:center; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top:9px; }
+  .row > * { flex:1 1 auto; }
+  label { color:var(--muted); font-size:12px; display:block; margin-bottom:3px; }
+  input[type=text], select { width:100%; background:var(--bg-2); color:var(--text);
+          border:1px solid var(--line); border-radius:8px; padding:8px 10px; font-size:14px; }
+  button { background:var(--panel-2); color:var(--text); border:1px solid var(--line);
+           border-radius:9px; padding:9px 12px; font-size:13px; cursor:pointer; }
+  button:active { background:var(--line); }
+  button.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+  button.danger { background:rgba(255,84,112,.16); border-color:rgba(255,84,112,.4); color:#ffc0cc; }
+  button.small { padding:6px 10px; font-size:12px; flex:0 0 auto; }
+  .kv { display:flex; justify-content:space-between; padding:5px 0;
+        border-bottom:1px solid var(--line); font-size:13px; }
+  .kv:last-child { border-bottom:0; }
+  .kv span:first-child { color:var(--muted); }
+  .kv span:last-child { text-align:right; }
+  .ok { color:var(--ok); } .bad { color:var(--bad); } .warn { color:var(--warn); }
+  .pads { display:flex; gap:6px; flex-wrap:wrap; margin-top:6px; }
+  .pill { background:var(--panel-2); border:1px solid var(--line); border-radius:20px;
+          padding:4px 10px; font-size:12px; color:#a8c2ff; }
+  .seg { display:flex; gap:0; border:1px solid var(--line); border-radius:9px; overflow:hidden; }
+  .seg button { flex:1; border:0; border-radius:0; border-right:1px solid var(--line);
+                background:transparent; color:var(--muted); }
+  .seg button:last-child { border-right:0; }
+  .seg button.on { background:var(--accent); color:#fff; }
+  #modeSeg button { padding-left:2px; padding-right:2px; font-size:12px; }
+  .map { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; margin-top:10px; }
+  .map .item { background:var(--bg-2); border:1px solid var(--line); border-radius:8px; padding:7px; }
+  .map .item b { display:block; font-size:12px; color:var(--muted); margin-bottom:4px; }
+  .map input { padding:6px 8px; font-size:13px; }
+  details { margin-top:10px; }
+  summary { cursor:pointer; color:var(--accent); font-size:13px; padding:6px 0; }
+  .note { color:var(--dim); font-size:12px; margin-top:8px; line-height:1.6; }
+  .cal-stage { position:relative; width:100%; margin-top:4px; }
+  #calCanvas { width:100%; display:block; border-radius:14px; touch-action:none;
+               background:
+                 radial-gradient(120% 90% at 50% 0%, rgba(91,140,255,.10), transparent 60%),
+                 var(--bg-2);
+               border:1px solid var(--line); }
+  .cal-readout { margin-top:8px; font-size:12px; color:var(--muted); min-height:18px; }
+  .cal-readout b { color:var(--accent); }
+  .cal-tools { display:flex; gap:8px; align-items:center; margin-top:8px; flex-wrap:wrap; }
+  .cal-tools label { flex:1 1 130px; margin:0; display:flex; align-items:center; gap:8px; color:var(--muted); }
+  .cal-tools input[type=range] { flex:1 1 80px; min-width:80px; accent-color:var(--accent); }
+  .toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%);
+           background:var(--panel-2); border:1px solid var(--line); border-radius:9px;
+           padding:9px 16px; font-size:13px; opacity:0; transition:opacity .2s; pointer-events:none; }
+  .toast.show { opacity:1; }
+</style>
+</head>
+<body>
+<h1>被控模式 · 手机控制手机</h1>
+<div class="sub">被控端只装这一个 App；控制端手机用浏览器扫码，零安装。两台手机连同一个 WiFi。</div>
+
+<div class="card">
+  <h2>① 让手柄手机扫码</h2>
+  <div class="qr-wrap"><img id="qrImg" alt="扫码加入"></div>
+  <div class="code" id="codeText">------</div>
+  <div class="hint">连接码 · 或在浏览器打开下面的网址</div>
+  <div class="url" id="urlText">正在获取地址…</div>
+  <div class="row">
+    <div style="flex:2 1 60%">
+      <label>局域网 IP（自动检测不对就手填）</label>
+      <input type="text" id="ipInput" inputmode="decimal" placeholder="192.168.1.x">
+    </div>
+    <button class="small" id="btnIP">应用</button>
+    <button class="small" id="btnShare">分享网址</button>
+  </div>
+</div>
+
+<div class="card">
+  <h2>② 注入状态</h2>
+  <div class="kv"><span>后端</span><span id="backend">检测中…</span></div>
+  <div class="kv"><span>root</span><span id="root">—</span></div>
+  <div class="kv"><span>无障碍</span><span id="a11y">—</span></div>
+  <div class="kv"><span>已注入动作</span><span id="injected">0</span></div>
+  <div class="kv"><span>在线手柄</span><span id="padCount">0 / 4</span></div>
+  <div class="pads" id="pads"></div>
+  <div class="row">
+    <button id="btnRoot" class="small">重测 root</button>
+    <button id="btnA11y" class="small primary">开启无障碍</button>
+    <button id="btnRefresh" class="small">刷新</button>
+  </div>
+  <div class="note" id="backendNote"></div>
+  <div class="note" id="uhidNote"></div>
+</div>
+
+<div class="card">
+  <h2>③ 映射方式</h2>
+  <div class="seg" id="modeSeg">
+    <button data-mode="0">关闭</button>
+    <button data-mode="1">触摸坐标</button>
+    <button data-mode="2">手柄按键</button>
+    <button data-mode="3">实体手柄</button>
+  </div>
+  <div class="note">
+    · <b>实体手柄</b>：通过 /dev/uhid 在系统内核里注册一个<b>蓝牙 HID 游戏手柄</b>，
+      按钮和摇杆变成标准 KEYCODE_BUTTON_* / AXIS_*（deviceId ≠ 0），等同于插了真手柄。
+      原生支持手柄的游戏、云游戏、模拟器都推荐用这个，需要 root。<br>
+    · <b>触摸坐标</b>：按钮 → 屏幕点击，摇杆 → 虚拟摇杆滑动；适配只有屏幕虚拟按键的游戏。<br>
+    · <b>手柄按键</b>：按钮发合成 KeyEvent（摇杆仍走触摸坐标），部分游戏会忽略，一般不推荐。<br>
+    · <b>关闭</b>：只连接不注入，调坐标时用它避免误触。
+  </div>
+  <div class="note warn" style="margin-top:9px">
+    ✓ <b>「实体手柄」为什么能根治丢按</b>：不走触摸、不走 input keyevent，而是让内核
+    直接生成 /dev/input/eventN 上的 BTN_GAMEPAD / ABS_X 事件。系统显示
+    「Classes: GAMEPAD | JOYSTICK | EXTERNAL」、ControllerNumber 1..4，
+    游戏拿到的 deviceId 非 0，和外接蓝牙手柄走的是同一条输入通路。<br>
+    ⚠ 「实体手柄」与「触摸坐标 / 手柄按键」互斥：切过去会停掉真触屏注入，
+    切回来会销毁虚拟手柄。每个扫码加入的控制端分到一个独立手柄，多人游戏互不串键。
+    需要 root 且内核开启 CONFIG_UHID（Android 9+ 基本都有）；不满足时 ② 会显示原因，
+    此时该模式不会注入，请改用「触摸坐标」。<br>
+    ⚠ 「手柄按键」和控制端 ⌨ <b>键盘视图</b>发的仍是<b>合成 KeyEvent</b>（deviceId=0），
+    云游戏 / 模拟器壳可能概率性忽略。只有「实体手柄」没有这个限制。<br>
+    ✓ 触摸坐标模式也已修按钮丢按：60Hz 心跳过去把按钮槽位一起重发（带 ±1 抖动），
+    系统不断收到 ACTION_MOVE 而把点击当拖拽取消；现在心跳只重发摇杆，
+    按钮是干净的 ACTION_DOWN → ACTION_UP，并由被控端本地保证最短按压 48ms。
+  </div>
+</div>
+
+<div class="card">
+  <h2>④ 坐标映射（屏幕百分比）</h2>
+  <div class="note">按游戏里虚拟按钮的实际位置调整。坐标用 0~1 的比例，换分辨率不用重调。摇杆＝中心 x,y ＋ 半径。</div>
+  <div id="mapBox" class="map"></div>
+  <div class="row">
+    <button id="btnSaveMap" class="primary">保存映射</button>
+    <button id="btnResetMap">恢复默认</button>
+  </div>
+  <details>
+    <summary>多人游戏：给 2/3/4 号手柄单独设坐标</summary>
+    <div class="note">编辑下面的 JSON，用 <code>players</code> 覆盖某个编号的整套坐标，多台手机就能各按各的区域、互不干扰。</div>
+    <textarea id="playersJson" rows="5" style="width:100%;margin-top:8px;background:var(--bg-2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px;font:12px monospace"></textarea>
+  </details>
+</div>
+
+<div class="card">
+  <h2>⑧ 可视化校准（拖拽定位）</h2>
+  <div class="note">在下面的「手机屏幕」上直接把各个手柄部件拖到游戏里对应的真实位置。左/右摇杆还能拖动顶部的小圆点调大小。改完点「保存映射」即可，与上面④的文本坐标实时同步。</div>
+  <div class="cal-stage">
+    <canvas id="calCanvas"></canvas>
+  </div>
+  <div class="cal-readout" id="calReadout">未选中部件 · 点一下任意摇杆或按钮</div>
+  <div class="cal-tools">
+    <button class="small primary" id="calSave">保存映射</button>
+    <button class="small" id="calReset">恢复默认</button>
+    <label>半径<input type="range" id="calRadius" min="1" max="30" step="0.5" disabled></label>
+  </div>
+</div>
+
+<div class="card">
+  <h2>⑤ 结束</h2>
+  <div class="note">「返回」只关控制面板，服务继续在后台（切到游戏也能被控制）；「停止被控」才真正停服务、关掉扫码入口。</div>
+  <div class="row">
+    <button id="btnBack" class="primary" style="flex:2">返回（保持后台）</button>
+    <button id="btnStop" class="danger" style="flex:1">停止被控</button>
+  </div>
+</div>
+
+<div class="note">
+  说明：被控端免 root 也能用（走系统无障碍手势）；已 root 的手机自动优先用 <code>input</code> 命令，更稳、延迟更低。
+  网页端的「⌨ 触控板」在被控手机上支持远程打字（仅 ASCII 字符与空格，中文请用手机自带输入法）。
+  上限 4 台手柄同时连接。
+</div>
+
+<div class="card">
+  <h2>⑦ 坐标反转校准（仅真触屏注入）</h2>
+  <div class="note">用 root 真触屏注入时，个别机型某一轴方向相反，会导致「推右却往左 / 推上却往下」。出现这种情况就打开对应的反向开关，即时生效、无需重装。</div>
+  <div class="row">
+    <label style="flex:1"><input type="checkbox" id="invX" style="width:auto;vertical-align:middle;margin-right:6px;">X 轴反向（上下颠倒）</label>
+    <label style="flex:1"><input type="checkbox" id="invY" style="width:auto;vertical-align:middle;margin-right:6px;">Y 轴反向（左右颠倒）</label>
+  </div>
+</div>
+
+<div class="card">
+  <h2>⑥ 控制端选「手柄」还是「键鼠」</h2>
+  <div class="note">
+    控制端用浏览器打开扫码链接后，点页面<b>右上角的 ⌨ 按钮</b>即可在两种模式间切换，被控端会自动识别你发的是哪种：<br>
+    · <b>🕹 手柄</b>：把屏幕当成游戏手柄——左/右摇杆、ABXY、十字键、肩键、扳机，适合各类手游。<br>
+    &nbsp;&nbsp;手柄按键怎么映射到被控屏由上方「③ 映射方式 / ④ 坐标映射」决定（触摸坐标 / 手柄按键）。<br>
+    · <b>⌨ 键鼠（触控板）</b>：一块触摸板移动光标 + 鼠标左/右键/滚轮 + 全键盘，适合日常操作、远程打字、桌面类 App。<br>
+    <span class="warn">两种模式用的是同一个扫码入口，切换无需重连；想用哪个就切哪个。</span>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<script src="/js/qrcode.js"></script>
+<script>
+(function () {
+  var $ = function (s) { return document.querySelector(s); };
+  var info = null, customIP = '';
+  try { customIP = localStorage.getItem('sm_host_ip') || ''; } catch (e) {}
+
+  function toast(msg) {
+    var t = $('#toast'); t.textContent = msg; t.className = 'toast show';
+    setTimeout(function () { t.className = 'toast'; }, 1600);
+  }
+  function req(path, method, body, cb) {
+    var x = new XMLHttpRequest();
+    x.open(method || 'GET', path, true);
+    x.setRequestHeader('Content-Type', 'application/json');
+    x.onreadystatechange = function () {
+      if (x.readyState !== 4) return;
+      try { cb(JSON.parse(x.responseText)); } catch (e) { cb({ ok: false }); }
+    };
+    x.send(body ? JSON.stringify(body) : null);
+  }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+    });
+  }
+
+  function joinURL() {
+    if (!info) return '';
+    var ip = customIP || info.ip;
+    return 'http://' + ip + ':' + info.port + '/?t=' + info.token;
+  }
+  function renderQR() {
+    var url = joinURL();
+    $('#urlText').textContent = url;
+    $('#codeText').textContent = info ? info.token : '------';
+    try {
+      var qr = qrcode(0, 'M');
+      qr.addData(url);
+      qr.make();
+      $('#qrImg').src = qr.createDataURL(5, 1);
+    } catch (e) { toast('二维码生成失败'); }
+  }
+  function renderMap(rebuild) {
+    if (!info) return;
+    var m = info.mapping || {}, b = m.buttons || {}, j = m.joystick || [0, 0, 0];
+    var j2 = m.joystick2 || [0, 0, 0];
+    var keys = ['a', 'b', 'x', 'y', 'up', 'down', 'left', 'right',
+                'l1', 'l2', 'r1', 'r2', 'start', 'select', 'home'];
+    if (rebuild || !$('#mapBox').children.length) {
+      var html = '';
+      keys.forEach(function (k) {
+        var p = b[k] || [0, 0];
+        html += '<div class="item"><b>' + k + '</b><input type="text" data-k="' + k +
+                '" value="' + p[0] + ',' + p[1] + '"></div>';
+      });
+      html += '<div class="item"><b>左摇杆 cx,cy,r</b><input type="text" data-j="joystick" value="' +
+              j[0] + ',' + j[1] + ',' + (j[2] || 0) + '"></div>';
+      html += '<div class="item"><b>右摇杆 cx,cy,r</b><input type="text" data-j="joystick2" value="' +
+              j2[0] + ',' + j2[1] + ',' + (j2[2] || 0) + '"></div>';
+      $('#mapBox').innerHTML = html;
+      $('#playersJson').value = m.players ? JSON.stringify(m.players, null, 2) : '';
+    }
+  }
+  function collectMap() {
+    var m = info.mapping || {}, out = { buttons: {}, joystick: null, joystick2: null };
+    var nodes = document.querySelectorAll('#mapBox input');
+    for (var i = 0; i < nodes.length; i++) {
+      var el = nodes[i], parts = el.value.split(',').map(Number);
+      if (parts.some(function (n) { return isNaN(n); })) { toast('坐标格式不对：' + el.value); return null; }
+      if (el.dataset.k) out.buttons[el.dataset.k] = [parts[0], parts[1]];
+      else out[el.dataset.j] = parts;
+    }
+    var pj = $('#playersJson').value.trim();
+    if (pj) {
+      try { out.players = JSON.parse(pj); }
+      catch (e) { toast('players JSON 不对'); return null; }
+    }
+    return out;
+  }
+  function applyInfo(rebuildMap) {
+    if (!info) return;
+    if ($('#ipInput') !== document.activeElement) $('#ipInput').value = customIP || info.ip;
+    renderQR();
+    var be = info.backend || '未就绪';
+    $('#backend').innerHTML = '<span class="' + (info.root || info.a11y ? 'ok' : 'bad') + '">' + esc(be) + '</span>';
+    $('#root').innerHTML = info.root
+      ? '<span class="ok">已就绪</span>'
+      : '<span class="warn">' + esc(info.rootMsg || '未获得') + '</span>';
+    $('#a11y').innerHTML = info.a11y
+      ? '<span class="ok">已开启</span>'
+      : '<span class="bad">未开启 → 点「开启无障碍」</span>';
+    $('#injected').textContent = info.injected;
+    var pads = info.pads || [];
+    $('#padCount').textContent = pads.length + ' / 4';
+    $('#pads').innerHTML = pads.length
+      ? pads.map(function (p) { return '<span class="pill">' + p.i + ' 号 · ' + esc(p.addr) + '</span>'; }).join('')
+      : '<span class="hint">还没有手柄扫码加入</span>';
+    var note = (info.mode === 3)
+      ? '当前是「实体手柄」模式：输入由内核 UHID 虚拟手柄生成，不走触摸、也不发合成按键；游戏看到的是标准蓝牙 HID 手柄。'
+      : (info.root
+          ? 'root 已就绪，正在用 input 命令注入，延迟最低。'
+          : (info.a11y
+              ? '正在用无障碍手势注入：免 root，但按住靠周期刷新，个别游戏可能有轻微抖动。'
+              : '还没有可用的注入方式。二选一：给本机 root 授权，或点「开启无障碍」在系统设置里打开 ShareMouse Pad。'));
+    $('#backendNote').textContent = note;
+    $('#uhidNote').innerHTML = (info.uhidReady
+        ? '<span class="ok">✓ 内核 UHID 可用</span>'
+        : '<span class="warn">内核 UHID 不可用</span>')
+      + '：' + esc(info.uhid || '未检测')
+      + (info.uhidPads ? '　·　已连接 ' + info.uhidPads + ' 个虚拟手柄' : '');
+    var seg = document.querySelectorAll('#modeSeg button');
+    for (var i = 0; i < seg.length; i++) {
+      seg[i].className = (parseInt(seg[i].dataset.mode, 10) === info.mode) ? 'on' : '';
+    }
+    renderMap(rebuildMap);
+    if (rebuildMap) calInit(info && info.mapping);
+    $('#invX').checked = !!info.invX;
+    $('#invY').checked = !!info.invY;
+  }
+  function load(rebuildMap) {
+    req('/api/info', 'GET', null, function (d) {
+      if (d && d.ok) { info = d; applyInfo(rebuildMap); }
+    });
+  }
+
+  $('#btnIP').onclick = function () {
+    customIP = $('#ipInput').value.trim();
+    try { localStorage.setItem('sm_host_ip', customIP); } catch (e) {}
+    renderQR(); toast('已应用新 IP');
+  };
+  $('#btnShare').onclick = function () {
+    req('/api/control', 'POST', { act: 'share' }, function () { toast('已弹出分享'); });
+  };
+  $('#btnRoot').onclick = function () {
+    req('/api/control', 'POST', { act: 'recheck-root' }, function () { toast('正在重新检测 root…'); });
+  };
+  $('#btnA11y').onclick = function () {
+    req('/api/control', 'POST', { act: 'open-accessibility' }, function () {
+      toast('在系统设置里打开「ShareMouse Pad」');
+    });
+  };
+  $('#btnRefresh').onclick = function () {
+    try { SMHost.refresh(); } catch (e) {}
+    load(false); toast('已刷新');
+  };
+  var seg = document.querySelectorAll('#modeSeg button');
+  for (var i = 0; i < seg.length; i++) {
+    seg[i].onclick = function () {
+      req('/api/control', 'POST', { act: 'mode', value: parseInt(this.dataset.mode, 10) },
+        function () { load(false); toast('映射方式已切换'); });
+    };
+  }
+  $('#btnSaveMap').onclick = function () {
+    var m = collectMap();
+    if (!m) return;
+    req('/api/control', 'POST', { act: 'mapping', value: m }, function (d) {
+      toast(d && d.ok ? '映射已保存' : '保存失败'); load(true);
+    });
+  };
+  $('#btnResetMap').onclick = function () {
+    req('/api/control', 'POST', { act: 'reset-mapping' }, function () {
+      toast('已恢复默认'); load(true);
+    });
+  };
+  $('#invX').onchange = function () {
+    req('/api/control', 'POST', { act: 'touch-cal', invX: this.checked, invY: $('#invY').checked },
+      function () { toast('X 轴反向已' + (this.checked ? '开' : '关')); });
+  };
+  $('#invY').onchange = function () {
+    req('/api/control', 'POST', { act: 'touch-cal', invX: $('#invX').checked, invY: this.checked },
+      function () { toast('Y 轴反向已' + (this.checked ? '开' : '关')); });
+  };
+  $('#btnBack').onclick = function () { try { SMHost.back(); } catch (e) { history.back(); } };
+  $('#btnStop').onclick = function () {
+    req('/api/control', 'POST', { act: 'mode', value: 0 }, function () {
+      try { SMHost.stop(); } catch (e) { toast('请在通知栏停止服务'); }
+    });
+  };
+
+  // ---------------------------------------------------------- ⑧ 可视化校准
+  function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
+  var cal = { map: null, sel: null, drag: null, w: 0, h: 0 };
+  function calColors(k) {
+    if (k === 'a') return '#ff5d73';
+    if (k === 'b') return '#ffd166';
+    if (k === 'x') return '#5b8cff';
+    if (k === 'y') return '#3ddc97';
+    return '#8b9ac0';
+  }
+  function calInit(mapping) {
+    var m = mapping || {};
+    cal.map = {
+      buttons: {},
+      joystick: (m.joystick || [0.14, 0.70, 0.055]).slice(),
+      joystick2: (m.joystick2 || [0.86, 0.70, 0.055]).slice()
+    };
+    var b = m.buttons || {};
+    ['a', 'b', 'x', 'y', 'up', 'down', 'left', 'right', 'l1', 'l2', 'r1', 'r2', 'start', 'select', 'home']
+      .forEach(function (k) { cal.map.buttons[k] = (b[k] || [0.5, 0.5]).slice(); });
+    cal.sel = null; cal.drag = null;
+    calResize(); calWriteInputs(); calDraw();
+    requestAnimationFrame(function () { calResize(); calDraw(); });
+  }
+  function calResize() {
+    var cv = $('#calCanvas'); if (!cv) return;
+    var cssW = cv.clientWidth || cv.getBoundingClientRect().width || 320;
+    var ratio = (info && info.screen && info.screen[0] && info.screen[1]) ? info.screen[0] / info.screen[1] : 2.2;
+    if (!isFinite(ratio) || ratio <= 0) ratio = 2.2;
+    cv.style.height = (cssW / ratio) + 'px';
+    var dpr = window.devicePixelRatio || 1;
+    cal.w = Math.max(1, Math.round(cssW * dpr));
+    cal.h = Math.max(1, Math.round((cssW / ratio) * dpr));
+    cv.width = cal.w; cv.height = cal.h;
+  }
+  function calXY(p) { return [p[0] * cal.w, p[1] * cal.h]; }
+  function calDraw() {
+    var cv = $('#calCanvas'); if (!cv || !cal.map) return;
+    var ctx = cv.getContext('2d');
+    ctx.clearRect(0, 0, cal.w, cal.h);
+    ctx.fillStyle = 'rgba(124,92,255,0.05)';
+    ctx.fillRect(0, 0, cal.w, cal.h);
+    drawJoy(ctx, 'joystick', 'L', '#5b8cff');
+    drawJoy(ctx, 'joystick2', 'R', '#7c5cff');
+    var labels = { a: 'A', b: 'B', x: 'X', y: 'Y', up: '↑', down: '↓', left: '←', right: '→',
+      l1: 'L1', l2: 'L2', r1: 'R1', r2: 'R2', start: '≡', select: '▤', home: '⌂' };
+    Object.keys(cal.map.buttons).forEach(function (k) {
+      var p = calXY(cal.map.buttons[k]), col = calColors(k), rad = Math.max(7, cal.w * 0.018);
+      ctx.beginPath(); ctx.arc(p[0], p[1], rad, 0, 7);
+      ctx.fillStyle = col; ctx.globalAlpha = 0.85; ctx.fill(); ctx.globalAlpha = 1;
+      ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.stroke();
+      ctx.fillStyle = '#fff'; ctx.font = 'bold ' + Math.max(9, cal.w * 0.016) + 'px sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(labels[k] || k, p[0], p[1]);
+    });
+    if (cal.sel) {
+      var sp = cal.sel.type === 'joy' ? calXY(cal.map.joystick)
+        : cal.sel.type === 'joy2' ? calXY(cal.map.joystick2)
+        : calXY(cal.map.buttons[cal.sel.key]);
+      ctx.beginPath(); ctx.arc(sp[0], sp[1], Math.max(10, cal.w * 0.024), 0, 7);
+      ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.setLineDash([4, 4]); ctx.stroke(); ctx.setLineDash([]);
+    }
+  }
+  function drawJoy(ctx, field, label, col) {
+    var p = calXY(cal.map[field]), r = Math.max(10, cal.map[field][2] * cal.w);
+    ctx.beginPath(); ctx.arc(p[0], p[1], r, 0, 7);
+    ctx.fillStyle = col; ctx.globalAlpha = 0.12; ctx.fill(); ctx.globalAlpha = 1;
+    ctx.lineWidth = 2; ctx.strokeStyle = col; ctx.stroke();
+    ctx.beginPath(); ctx.arc(p[0], p[1] - r, 5, 0, 7);
+    ctx.fillStyle = col; ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.font = 'bold ' + Math.max(9, cal.w * 0.016) + 'px sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(label, p[0], p[1]);
+  }
+  function calHit(px, py) {
+    function near(a, b, r) { return Math.abs(a[0] - b[0]) <= r && Math.abs(a[1] - b[1]) <= r; }
+    var tol = Math.max(14, cal.w * 0.03);
+    var j = calXY(cal.map.joystick), r = Math.max(10, cal.map.joystick[2] * cal.w);
+    if (near(px, py, [j[0], j[1] - r], tol)) return { type: 'joyR' };
+    var j2 = calXY(cal.map.joystick2), r2 = Math.max(10, cal.map.joystick2[2] * cal.w);
+    if (near(px, py, [j2[0], j2[1] - r2], tol)) return { type: 'joy2R' };
+    if (near(px, py, j, tol)) return { type: 'joy' };
+    if (near(px, py, j2, tol)) return { type: 'joy2' };
+    var best = null, bd = 1e9;
+    Object.keys(cal.map.buttons).forEach(function (k) {
+      var b = calXY(cal.map.buttons[k]), d = Math.hypot(b[0] - px, b[1] - py);
+      if (d < bd) { bd = d; best = k; }
+    });
+    if (best && bd <= tol) return { type: 'b', key: best };
+    return null;
+  }
+  function applyDrag(x, y) {
+    var d = cal.drag; if (!d) return;
+    if (d.type === 'joy') { cal.map.joystick[0] = x; cal.map.joystick[1] = y; }
+    else if (d.type === 'joy2') { cal.map.joystick2[0] = x; cal.map.joystick2[1] = y; }
+    else if (d.type === 'joyR') { cal.map.joystick[2] = clamp((cal.map.joystick[1] * cal.h - y) / cal.w, 0.01, 0.3); }
+    else if (d.type === 'joy2R') { cal.map.joystick2[2] = clamp((cal.map.joystick2[1] * cal.h - y) / cal.w, 0.01, 0.3); }
+    else if (d.type === 'b') { cal.map.buttons[d.key] = [x, y]; }
+    calDraw(); calUpdateReadout();
+  }
+  function calWriteInputs() {
+    if (!cal.map) return;
+    var j = $('#mapBox input[data-j="joystick"]');
+    if (j) j.value = cal.map.joystick.map(function (n) { return +n.toFixed(3); }).join(',');
+    var j2 = $('#mapBox input[data-j="joystick2"]');
+    if (j2) j2.value = cal.map.joystick2.map(function (n) { return +n.toFixed(3); }).join(',');
+    Object.keys(cal.map.buttons).forEach(function (k) {
+      var el = $('#mapBox input[data-k="' + k + '"]');
+      if (el) el.value = cal.map.buttons[k].map(function (n) { return +n.toFixed(3); }).join(',');
+    });
+  }
+  function calUpdateReadout() {
+    var el = $('#calReadout'); if (!el || !cal.sel) return;
+    var s = cal.sel, rad = $('#calRadius');
+    if (s.type === 'joy') {
+      el.innerHTML = '已选 <b>左摇杆</b>：x=' + (cal.map.joystick[0] * 100).toFixed(1) + '% y='
+        + (cal.map.joystick[1] * 100).toFixed(1) + '% r=' + (cal.map.joystick[2] * 100).toFixed(1) + '%';
+      rad.value = cal.map.joystick[2] * 100; rad.disabled = false; rad.dataset.t = 'joy';
+    } else if (s.type === 'joy2') {
+      el.innerHTML = '已选 <b>右摇杆</b>：x=' + (cal.map.joystick2[0] * 100).toFixed(1) + '% y='
+        + (cal.map.joystick2[1] * 100).toFixed(1) + '% r=' + (cal.map.joystick2[2] * 100).toFixed(1) + '%';
+      rad.value = cal.map.joystick2[2] * 100; rad.disabled = false; rad.dataset.t = 'joy2';
+    } else {
+      el.innerHTML = '已选 <b>' + s.key.toUpperCase() + '</b>：x=' + (cal.map.buttons[s.key][0] * 100).toFixed(1)
+        + '% y=' + (cal.map.buttons[s.key][1] * 100).toFixed(1) + '%（半径仅摇杆可调）';
+      rad.disabled = true; rad.dataset.t = '';
+    }
+  }
+  function collectCal() {
+    var m = { buttons: {}, joystick: cal.map.joystick.slice(), joystick2: cal.map.joystick2.slice() };
+    Object.keys(cal.map.buttons).forEach(function (k) { m.buttons[k] = cal.map.buttons[k].slice(); });
+    return m;
+  }
+  function postMap(m) {
+    req('/api/control', 'POST', { act: 'mapping', value: m }, function (d) {
+      toast(d && d.ok ? '映射已保存' : '保存失败'); load(true);
+    });
+  }
+  function setupCal() {
+    var cv = $('#calCanvas'); if (!cv) return;
+    cv.addEventListener('pointerdown', function (e) {
+      if (!cal.map) return;
+      var rect = cv.getBoundingClientRect();
+      var px = (e.clientX - rect.left) / rect.width * cal.w;
+      var py = (e.clientY - rect.top) / rect.height * cal.h;
+      var h = calHit(px, py);
+      if (h) { cal.sel = h; cal.drag = h; try { cv.setPointerCapture(e.pointerId); } catch (err) {} calDraw(); calUpdateReadout(); }
+    });
+    cv.addEventListener('pointermove', function (e) {
+      if (!cal.drag || !cal.map) return;
+      var rect = cv.getBoundingClientRect();
+      var x = clamp((e.clientX - rect.left) / rect.width, 0, 1);
+      var y = clamp((e.clientY - rect.top) / rect.height, 0, 1);
+      applyDrag(x, y);
+    });
+    cv.addEventListener('pointerup', function () { cal.drag = null; calWriteInputs(); });
+    cv.addEventListener('pointercancel', function () { cal.drag = null; });
+    $('#calRadius').addEventListener('input', function () {
+      var t = this.dataset.t; if (!t || !cal.map) return;
+      var v = clamp(parseFloat(this.value) / 100, 0.01, 0.3);
+      if (t === 'joy') cal.map.joystick[2] = v; else cal.map.joystick2[2] = v;
+      calDraw(); calUpdateReadout();
+    });
+    $('#calSave').onclick = function () { postMap(collectCal()); };
+    $('#calReset').onclick = function () {
+      req('/api/control', 'POST', { act: 'reset-mapping' }, function () { toast('已恢复默认'); load(true); });
+    };
+    window.addEventListener('resize', function () { calResize(); calDraw(); });
+  }
+  setupCal();
+
+  load(true);
+  setInterval(function () { load(false); }, 1500);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+{
+  "port": 24800,
+  "host": "0.0.0.0",
+  "server_side": "right",
+  "hotkey": "ctrl+alt+s",
+  "standby": true,
+  "pad_on": false,
+  "pad_port": 24803,
+  "pad_pin": "",
+  "pad_gp": "auto",
+  "webpad_token": ""
+}

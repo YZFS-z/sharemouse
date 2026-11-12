@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#05080f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>ShareMouse · 网页手柄</title>
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/common.css">
+<link rel="stylesheet" href="/css/controller.css">
+<link rel="stylesheet" href="/css/touch.css">
+</head>
+<body>
+
+<div class="pad" id="pad">
+  <header class="pad-top">
+    <div class="pad-top__left">
+      <span class="player-badge" id="playerBadge">?号</span>
+      <div>
+        <div class="pad-room">已连接 · <b id="roomText">----</b></div>
+        <div class="pad-name" id="nameText">正在连接…</div>
+      </div>
+    </div>
+    <div class="pad-top__right">
+      <span class="pill-mini" id="rttText">-- ms</span>
+      <span class="pill-mini" id="statusPill"><i class="dot dot--connecting"></i><span>连接中</span></span>
+      <button class="icon-btn" id="btnMode" title="切换触控板 / 手柄">⌨</button>
+      <button class="icon-btn" id="btnExit" title="断开">✕</button>
+    </div>
+  </header>
+
+  <!-- ============ 视图一：游戏手柄 ============ -->
+  <div id="viewPad">
+  <div class="pad-stage">
+    <!-- 左：肩键 / 方向键 / 左摇杆 -->
+    <div class="pad-left">
+      <div class="shoulder-row">
+        <button class="shoulder" data-btn="l2">L2</button>
+        <button class="shoulder" data-btn="l1">L1</button>
+      </div>
+      <div class="dpad">
+        <div class="dpad__center"></div>
+        <button data-btn="up">▲</button>
+        <button data-btn="down">▼</button>
+        <button data-btn="left">◀</button>
+        <button data-btn="right">▶</button>
+      </div>
+      <div class="stick" id="stickL" data-axis="l">
+        <div class="stick__base"><div class="stick__knob"></div></div>
+        <div class="stick__label">L3</div>
+      </div>
+    </div>
+
+    <!-- 中：状态 / Start Select / Home -->
+    <div class="pad-center">
+      <div class="pad-logo"><i id="logoDot"></i>ShareMouse</div>
+      <div class="pad-hint" id="hintText">摇杆与按键实时注入被控设备</div>
+      <div class="center-btns">
+        <button class="mini-btn" data-btn="select">SELECT</button>
+        <button class="mini-btn" data-btn="start">START</button>
+      </div>
+      <button class="mini-btn home" data-btn="home">HOME</button>
+    </div>
+
+    <!-- 右：肩键 / ABXY / 右摇杆 -->
+    <div class="pad-right">
+      <div class="shoulder-row">
+        <button class="shoulder" data-btn="r1">R1</button>
+        <button class="shoulder" data-btn="r2">R2</button>
+      </div>
+      <div class="abxy">
+        <button class="face face--y" data-btn="y">Y</button>
+        <button class="face face--x" data-btn="x">X</button>
+        <button class="face face--b" data-btn="b">B</button>
+        <button class="face face--a" data-btn="a">A</button>
+      </div>
+      <div class="stick stick--small" id="stickR" data-axis="r">
+        <div class="stick__base"><div class="stick__knob"></div></div>
+        <div class="stick__label">R3</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="pad-bottom">
+    <span id="hostState">等待连接…</span>
+    <span>多点触控已启用 · 横屏模式</span>
+  </div>
+  </div><!-- /viewPad -->
+
+  <!-- ============ 视图二：触控板 / 键盘 ============ -->
+  <div class="touch" id="viewTouch" hidden>
+    <div class="touch-area" id="touchArea">
+      <span class="touch-area__hint">在这里滑动＝移动光标<br>轻点＝左键　长按＝右键　双指滑动＝滚轮</span>
+    </div>
+    <div class="touch-mouse">
+      <button class="mouse-btn" data-mb="0">左键</button>
+      <button class="mouse-btn" data-mb="1">中键</button>
+      <button class="mouse-btn" data-mb="2">右键</button>
+    </div>
+    <div class="touch-keys">
+      <button class="key" data-vk="27">Esc</button>
+      <button class="key" data-vk="9">Tab</button>
+      <button class="key" data-vk="91">Win</button>
+      <button class="key key--mod" data-vk="17">Ctrl</button>
+      <button class="key key--mod" data-vk="16">Shift</button>
+      <button class="key key--mod" data-vk="18">Alt</button>
+      <button class="key" data-vk="37">◀</button>
+      <button class="key" data-vk="38">▲</button>
+      <button class="key" data-vk="39">▶</button>
+      <button class="key" data-vk="40">▼</button>
+      <button class="key" data-vk="8">⌫</button>
+      <button class="key" data-vk="13">⏎</button>
+    </div>
+    <div class="touch-text">
+      <input id="textInput" type="text" placeholder="点这里用手机输入法打字…" autocomplete="off">
+      <button class="btn btn--sm" id="btnSendText">发送</button>
+    </div>
+  </div>
+</div>
+
+<!-- 竖屏提示（只在手柄视图弹） -->
+<div class="rotate-tip" id="rotateTip">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>
+  </svg>
+  <h3>请横屏使用</h3>
+  <p>虚拟手柄在横屏下体验最佳。也可以点「仍要竖屏使用」，或切到触控板模式。</p>
+  <button class="btn btn--ghost btn--sm" id="btnIgnoreRotate" style="width:auto">仍要竖屏使用</button>
+</div>
+
+<!-- 连接遮罩 -->
+<div class="overlay" id="overlay">
+  <div class="overlay__box">
+    <div class="spinner" id="ovSpinner"></div>
+    <h2 id="ovTitle">正在连接…</h2>
+    <p id="ovDesc">请保持两台设备在同一 WiFi 下</p>
+    <button class="btn btn--ghost" id="ovBtn" style="display:none">重新连接</button>
+  </div>
+</div>
+
+<script src="/js/common.js"></script>
+<script src="/js/controller.js"></script>
+<script>
+  // PWA：加到主屏幕后可全屏运行（带 token 的页面不进 sw 缓存，见 sw.js）
+  if ('serviceWorker' in navigator && location.protocol === 'http:') {
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
+  }
+</script>
+</body>
+</html>

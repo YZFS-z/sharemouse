@@ -1,0 +1,40 @@
+# ---- Python ----
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+
+# ---- 构建产物（仓库只放源码，二进制走 GitHub Release）----
+build/
+dist/
+ShareMouse-Portable/
+phone/build*/
+phone/tools/out-*/
+phone/native/sm_uhid
+*.class
+*.dex
+*.apk
+*.idsig
+*.msi
+*.log
+
+# ---- 密钥 / 本机配置：绝不入库 ----
+*.keystore
+*.jks
+*.p12
+*.pem
+phone/.keystore.pass
+config.json
+.env
+.env.*
+*.secret
+sm_pad_mode.xml
+
+# ---- 编辑器 / 系统 ----
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp

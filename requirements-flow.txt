@@ -1,0 +1,9 @@
+# 窗口流转所需依赖（键鼠共享功能不需要这些）
+pillow
+numpy
+# 可选：DXGI 桌面复制抓帧后端，能抓 GPU 加速窗口，但要求目标窗口保持可见
+# 注意：本项目强制使用 processor_backend="numpy"，因此不需要 opencv-python
+dxcam
+
+# 打包 exe 用
+pyinstaller

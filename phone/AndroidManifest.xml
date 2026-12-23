@@ -16,6 +16,10 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- 扫码连接：扫被控手机二维码（无相机设备仍可手动输入，故 feature 声明为 nonRequired） -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
 
     <application
         android:allowBackup="true"
@@ -35,6 +39,20 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- 主控模式：用本机去控制另一台装了 ShareMouse 的手机 -->
+        <activity
+            android:name=".ControlActivity"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|smallestScreenSize|keyboardHidden"
+            android:windowSoftInputMode="adjustResize" />
+
+        <!-- 扫码连接：相机扫被控手机二维码，回传 join URL 给 ControlActivity -->
+        <activity
+            android:name=".ScanActivity"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|smallestScreenSize|keyboardHidden"
+            android:screenOrientation="portrait" />
 
         <!-- 被控模式控制面板：WebView 加载本机 127.0.0.1 的 host.html -->
         <activity

@@ -162,17 +162,30 @@ def main():
     obj = os.path.join(BUILD, "obj")
     os.makedirs(obj)
 
+    # ZXing core：扫码解码用的纯 Java 库（无 android 依赖），随仓库放 phone/libs/
+    zxing_jar = os.path.join(PHONE, "libs", "zxing-core-3.5.3.jar")
+    if not os.path.isfile(zxing_jar):
+        raise SystemExit("缺扫码依赖：phone/libs/zxing-core-3.5.3.jar")
+
     print("[1/7] javac ...")
     srcs = glob.glob(os.path.join(PHONE, "java", "com", "sharemouse",
                                   "pad", "*.java"))
     run([javac, "-source", "8", "-target", "8", "-Xlint:-options",
          "-encoding", "UTF-8", "-bootclasspath", platform_jar,
+         "-cp", zxing_jar,
          "-d", obj] + srcs)
 
     print("[2/7] d8 ...")
+    # 先把自己编译的 class 打成一个 jar，再连同 ZXing jar 一起 dex：
+    # 直接把上百个 .class 路径传给 d8.bat 会撞上 Windows 8191 字符命令行上限。
+    own_jar = os.path.join(BUILD, "own.jar")
+    class_files = glob.glob(os.path.join(obj, "com", "sharemouse", "pad", "*.class"))
+    with zipfile.ZipFile(own_jar, "w", zipfile.ZIP_DEFLATED) as z:
+        for cf in class_files:
+            z.write(cf, os.path.relpath(cf, obj).replace("\\", "/"))
     run([os.path.join(bt, "d8.bat"), "--lib", platform_jar,
-         "--min-api", "24", "--output", BUILD + os.sep]
-        + glob.glob(os.path.join(obj, "com", "sharemouse", "pad", "*.class")))
+         "--min-api", "24", "--output", BUILD + os.sep,
+         own_jar, zxing_jar])
 
     print("[3/7] aapt2 compile（图标资源）...")
     run([os.path.join(bt, "aapt2.exe"), "compile", "--dir",

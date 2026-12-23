@@ -62,20 +62,39 @@ public class UhidPad {
                 } finally { out.close(); }
             } finally { in.close(); }
 
-            String cmd = "cp " + dst.getAbsolutePath() + " " + HELPER
+            // 上次进程被强杀会留下孤儿 sm_uhid 一直执行着 HELPER 二进制，
+            // Linux 禁止覆盖正在执行的 ELF（cp 报 Text file busy），
+            // 所以先清掉残留进程与旧文件，再部署新版本。
+            String cmd = "killall sm_uhid 2>/dev/null; rm -f " + HELPER
+                    + " && cp " + dst.getAbsolutePath() + " " + HELPER
                     + " && chmod 755 " + HELPER
                     + " && [ -e /dev/uhid ] && echo SMUHID_READY\nexit\n";
             Process p = Runtime.getRuntime().exec("su");
             OutputStream os = p.getOutputStream();
             try { os.write(cmd.getBytes("US-ASCII")); os.flush(); }
             catch (IOException ignored) { }
-            String out = drainSync(p.getInputStream());
-            drainAsync(p.getErrorStream());
+            // Magisk 首次授权弹窗可能要十几秒（与 RootSink.probe 对齐等 20s），
+            // 4 秒太短会把「还在等授权」误判成「内核 UHID 不可用」。
+            final StringBuilder errSb = new StringBuilder();
+            Thread errT = new Thread(new Runnable() {
+                public void run() {
+                    try {
+                        byte[] b = new byte[512];
+                        int n;
+                        while ((n = p.getErrorStream().read(b)) > 0) {
+                            if (errSb.length() < 512) errSb.append(new String(b, 0, n, "US-ASCII"));
+                        }
+                    } catch (Exception ignored) { }
+                }
+            }, "SMUHID-prep-err");
+            errT.setDaemon(true);
+            errT.start();
+            String out = drainSync(p.getInputStream(), 20000);
             int code = p.waitFor();
-            prepared = (code == 0 || out.contains("SMUHID_READY"))
-                    && out.contains("SMUHID_READY");
+            prepared = out.contains("SMUHID_READY");
             status = prepared ? "内核 UHID 就绪（待连接）"
-                    : "不可用：需要 root 且内核提供 /dev/uhid";
+                    : "不可用：需要 root 且内核提供 /dev/uhid"
+                      + (errSb.length() > 0 ? "（" + errSb.toString().trim() + "）" : "");
         } catch (Throwable e) {
             prepared = false;
             status = "不可用：" + e.getClass().getSimpleName();
@@ -180,20 +199,28 @@ public class UhidPad {
         }
     }
 
-    private static String drainSync(final InputStream in) {
+    private static String drainSync(final InputStream in, long timeoutMs) {
         final StringBuilder sb = new StringBuilder();
         Thread t = new Thread(new Runnable() {
             public void run() {
                 try {
                     byte[] b = new byte[1024];
                     int n;
-                    while ((n = in.read(b)) > 0) sb.append(new String(b, 0, n, "US-ASCII"));
+                    while ((n = in.read(b)) > 0) {
+                        synchronized (sb) { sb.append(new String(b, 0, n, "US-ASCII")); }
+                    }
                 } catch (IOException ignored) { }
             }
         }, "SMUHID-prep-out");
         t.setDaemon(true);
         t.start();
-        try { t.join(4000); } catch (InterruptedException ignored) { }
+        long deadline = System.currentTimeMillis() + timeoutMs;
+        while (t.isAlive() && System.currentTimeMillis() < deadline) {
+            synchronized (sb) {
+                if (sb.toString().contains("SMUHID_READY")) break;
+            }
+            try { Thread.sleep(50); } catch (InterruptedException ignored) { }
+        }
         return sb.toString();
     }
 

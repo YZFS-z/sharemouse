@@ -504,6 +504,32 @@ public class MainActivity extends Activity implements PadView.Sink, KeyboardView
             box.addView(card);
         }
 
+        // ---- 主控模式：用这台手机去控制另一台手机（原生客户端）
+        {
+            LinearLayout card = makeCard("手机控制手机（主控模式）");
+            Button ctlBtn = primaryButton("去控制另一台手机（原生客户端）");
+            ctlBtn.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    settings.setVisibility(View.GONE);
+                    try {
+                        startActivity(new Intent(MainActivity.this, ControlActivity.class));
+                    } catch (Exception e) {
+                        logText.setText("打开主控模式失败：" + e);
+                    }
+                }
+            });
+            card.addView(ctlBtn);
+            TextView ctlHint = new TextView(this);
+            ctlHint.setText("在被控手机的「被控模式」里看二维码，填它的 IP 和连接码即可；"
+                    + "原生连接带心跳保活 + 断线自动重连，比浏览器扫码更稳。");
+            ctlHint.setTextColor(Theme.MUTED);
+            ctlHint.setTextSize(12);
+            ctlHint.setPadding(dp(2), dp(4), dp(2), dp(2));
+            card.addView(ctlHint);
+            box.addView(card);
+        }
+
         // ---- 被控模式：反过来让别的手机（浏览器扫码）控制这台手机
         {
             LinearLayout card = makeCard("手机控制手机（被控模式）");
